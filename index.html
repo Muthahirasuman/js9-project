@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reminder & To-Do App</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        /* General Body & Font Styles */
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #121212;
+            color: #e0e0e0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* Main Application Container */
+        .app-container {
+            background-color: #1e1e1e;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #ffffff;
+            margin-bottom: 25px;
+        }
+
+        h2 {
+            color: #bb86fc;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+            margin-top: 40px;
+            text-align: left;
+        }
+
+        /* Form Styling */
+        #reminder-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 15px;
+        }
+
+        /* Styles for textarea */
+        textarea,
+        input[type="date"],
+        input[type="time"] {
+            width: 100%;
+            padding: 12px;
+            background-color: #333;
+            border: 2px solid #444;
+            border-radius: 8px;
+            color: #e0e0e0;
+            font-size: 16px;
+            font-family: 'Poppins', sans-serif;
+            outline: none;
+            transition: border-color 0.3s;
+            resize: vertical;
+        }
+
+        textarea::placeholder {
+            color: #888;
+        }
+
+        textarea:focus,
+        input[type="date"]:focus,
+        input[type="time"]:focus {
+            border-color: #bb86fc;
+        }
+
+        /* Style for date and time picker indicators */
+        input[type="date"]::-webkit-calendar-picker-indicator,
+        input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
+
+        .options {
+            justify-content: flex-start;
+            align-items: center;
+            color: #ccc;
+        }
+
+        label {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        button[type="submit"] {
+            background-color: #bb86fc;
+            color: #121212;
+            font-weight: 600;
+            font-size: 16px;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+
+        button[type="submit"]:hover {
+            background-color: #a36ef4;
+            transform: translateY(-2px);
+        }
+
+        /* Reminder List Styling */
+        .reminder-list {
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        .reminder-item {
+            background-color: #2a2a2a;
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            border-left: 5px solid #bb86fc;
+        }
+
+        .reminder-item.daily {
+            border-left-color: #03dac6;
+        }
+
+        .reminder-item .details {
+            flex-grow: 1;
+            margin-right: 15px;
+        }
+
+        /* Styles to properly display multi-line notes */
+        .reminder-item .note-text {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 400;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .reminder-item .time-date {
+            font-size: 14px;
+            color: #aaa;
+            margin-top: 8px;
+        }
+
+        /* Style for the creation date */
+        .reminder-item .creation-date {
+            font-size: 12px;
+            color: #777;
+            margin-top: 8px;
+        }
+
+        .reminder-item .delete-btn {
+            background: none;
+            border: none;
+            color: #cf6679;
+            font-size: 24px;
+            cursor: pointer;
+            transition: color 0.3s, transform 0.2s;
+            padding: 0;
+            flex-shrink: 0;
+        }
+
+        .reminder-item .delete-btn:hover {
+            color: #ff4d6a;
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>My Reminders ⏰</h1>
+
+        <form id="reminder-form">
+            <div class="form-row">
+                <textarea id="reminder-text" placeholder="Add your note here..." rows="3" required></textarea>
+            </div>
+            <div class="form-row">
+                <input type="date" id="reminder-date" required>
+                <input type="time" id="reminder-time" required>
+            </div>
+            <div class="form-row options">
+                <label for="daily-task">
+                    <input type="checkbox" id="daily-task">
+                    Set as a daily task
+                </label>
+            </div>
+            <button type="submit">Add Reminder</button>
+        </form>
+
+        <h2>Upcoming Tasks</h2>
+        <div id="reminder-list" class="reminder-list">
+            </div>
+    </div>
+
+    <audio id="alarm-sound" src="alarm.mp3" preload="auto"></audio>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- DOM ELEMENT REFERENCES ---
+            const form = document.getElementById('reminder-form');
+            const reminderText = document.getElementById('reminder-text');
+            const reminderDate = document.getElementById('reminder-date');
+            const reminderTime = document.getElementById('reminder-time');
+            const isDaily = document.getElementById('daily-task');
+            const reminderList = document.getElementById('reminder-list');
+            const alarmSound = document.getElementById('alarm-sound');
+
+            // --- BROWSER NOTIFICATION PERMISSION ---
+            if (Notification.permission !== 'granted' && Notification.permission !== 'denied') {
+                Notification.requestPermission().then(permission => {
+                    if (permission === 'granted') {
+                        console.log('Notification permission granted.');
+                    }
+                });
+            }
+
+            // --- STATE MANAGEMENT ---
+            let reminders = JSON.parse(localStorage.getItem('reminders')) || [];
+
+            // --- FUNCTIONS ---
+
+            const saveReminders = () => {
+                localStorage.setItem('reminders', JSON.stringify(reminders));
+            };
+
+            const renderReminders = () => {
+                reminderList.innerHTML = '';
+                const sortedReminders = reminders.sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+
+                if (sortedReminders.length === 0) {
+                    reminderList.innerHTML = '<p style="text-align: center; color: #888;">No reminders set yet!</p>';
+                    return;
+                }
+
+                sortedReminders.forEach(reminder => {
+                    const item = document.createElement('div');
+                    item.classList.add('reminder-item');
+                    if (reminder.isDaily) {
+                        item.classList.add('daily');
+                    }
+
+                    const dueDate = new Date(reminder.dateTime);
+                    const creationDate = new Date(reminder.createdAt);
+
+                    const formattedDueDate = dueDate.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                    const formattedDueTime = dueDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+                    const formattedCreationDate = creationDate.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+                    item.innerHTML = `
+                        <div class="details">
+                            <p class="note-text">${reminder.text}</p>
+                            <div class="time-date">Due: ${formattedDueDate} at ${formattedDueTime} ${reminder.isDaily ? '(Daily)' : ''}</div>
+                            <div class="creation-date">Added: ${formattedCreationDate}</div>
+                        </div>
+                        <button class="delete-btn" data-id="${reminder.id}">✖</button>
+                    `;
+
+                    reminderList.appendChild(item);
+                });
+            };
+
+            const addReminder = (e) => {
+                e.preventDefault();
+                const text = reminderText.value.trim();
+                const date = reminderDate.value;
+                const time = reminderTime.value;
+                const daily = isDaily.checked;
+
+                if (!text || !date || !time) {
+                    alert('Please fill in all fields.');
+                    return;
+                }
+
+                const dateTime = `${date}T${time}`;
+                if (new Date(dateTime) < new Date()) {
+                    alert('Please select a future date and time.');
+                    return;
+                }
+
+                const newReminder = {
+                    id: Date.now(),
+                    text: text,
+                    dateTime: dateTime,
+                    isDaily: daily,
+                    createdAt: new Date().toISOString()
+                };
+
+                reminders.push(newReminder);
+                saveReminders();
+                renderReminders();
+                form.reset();
+            };
+
+            const deleteReminder = (e) => {
+                if (e.target.classList.contains('delete-btn')) {
+                    const id = Number(e.target.dataset.id);
+                    reminders = reminders.filter(reminder => reminder.id !== id);
+                    saveReminders();
+                    renderReminders();
+                }
+            };
+
+            const showNotification = (text) => {
+                if (Notification.permission === 'granted') {
+                    new Notification('Reminder!', {
+                        body: text,
+                    });
+                } else {
+                    alert(`Reminder: ${text}`);
+                }
+            };
+
+            const checkReminders = () => {
+                const now = new Date();
+                reminders.forEach(reminder => {
+                    const reminderTime = new Date(reminder.dateTime);
+
+                    if (reminderTime <= now) {
+                        alarmSound.play();
+                        showNotification(reminder.text);
+
+                        if (reminder.isDaily) {
+                            const nextDay = new Date(reminder.dateTime);
+                            nextDay.setDate(nextDay.getDate() + 1);
+                            reminder.dateTime = nextDay.toISOString().slice(0, 16);
+                        } else {
+                            reminders = reminders.filter(r => r.id !== reminder.id);
+                        }
+                        
+                        saveReminders();
+                        renderReminders();
+                    }
+                });
+            };
+
+            // --- EVENT LISTENERS ---
+            form.addEventListener('submit', addReminder);
+            reminderList.addEventListener('click', deleteReminder);
+
+            // --- INITIALIZATION ---
+            renderReminders();
+            setInterval(checkReminders, 1000);
+        });
+    </script>
+</body>
+</html>
